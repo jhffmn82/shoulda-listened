@@ -113,7 +113,7 @@ const Quiz = (() => {
     }
   }
   // Which box a tap at (x, y) lands on, or -1.
-  function hit(L, y0, x, y) { return L.boxes.findIndex(b => x >= b.x && x < b.x + b.w && y >= y0 + b.y && y < y0 + b.y + b.h); }
+  function hit(L, y0, x, y) { return L.boxes.findIndex(b => x >= b.x && x < b.x + b.w && y >= y0 + b.y - 2 && y < y0 + b.y + b.h + 2); }
 
   // ---- The chalkboard: the question again, what you said, the working, the answer.
   function board(q, pick) {

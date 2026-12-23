@@ -310,6 +310,12 @@ const Sound = (() => {
   }
   function quiet() { if (window.speechSynthesis) speechSynthesis.cancel(); if (!talking && ac) duck(false); }
 
+  // The tablet's screen went off, or another app came up: everything stops until the game is back.
+  function sleep(on) {
+    if (on && window.speechSynthesis) speechSynthesis.cancel();
+    if (ac && ac.state !== 'closed') (on ? ac.suspend() : ac.resume()).catch(() => {});
+  }
+
   function toggleMute() {
     muted = !muted;
     if (out) out.gain.value = muted ? 0 : 0.7;
@@ -317,5 +323,5 @@ const Sound = (() => {
     if (muted && ac) hush();
     return muted;
   }
-  return { init, play, music, stopMusic, say, read, quiet, voice, hush, toggleMute, get muted() { return muted; }, get song() { return song && song.name; }, get talking() { return !!talking; }, get reading() { return !!window.speechSynthesis && speechSynthesis.speaking; } };
+  return { init, sleep, play, music, stopMusic, say, read, quiet, voice, hush, toggleMute, get muted() { return muted; }, get song() { return song && song.name; }, get talking() { return !!talking; }, get reading() { return !!window.speechSynthesis && speechSynthesis.speaking; } };
 })();

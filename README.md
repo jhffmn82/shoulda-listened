@@ -50,7 +50,7 @@ The key goes in `.secrets/elevenlabs-api-key.txt` (git-ignored) or `ELEVENLABS_A
 | F | Full screen |
 | Esc | Options: sound, Parent Mode, full screen and this list of controls; during a game it pauses. The gear in the top-right corner of the screen opens it too |
 
-The keys are listed on the Options screen, not under the game; click or tap the gear in the top-right corner to get there. On a phone or tablet, an arcade panel appears: ◀ ▶ walk, A kicks and picks, B uses a TI-83, and COIN, START, SOUND (mute), MENU (the Options screen, and pause) and, for K to 2nd grade, READ (hear the question again). Tap an answer to pick it, tap the question to hear it again, and tap through the screens between. Held upright, the panel sits under the game; turned sideways, its two halves stand either side of it.
+The keys are listed on the Options screen, not under the game; click or tap the gear in the top-right corner to get there. On a phone or tablet, ◀ ▶ and KICK appear while you walk, and everything else is a tap: tap an answer to pick it, tap the TI-83 line under the answers to use it, and tap through the screens between. For K to 2nd grade a READ IT button (or a tap on the question) reads it again. Turned sideways, the game fills the screen; held upright, the buttons sit under it.
 
 ## The questions
 

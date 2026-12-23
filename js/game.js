@@ -23,9 +23,8 @@ const SAT_JOKES = [[750, 'MIT CALLED. THEY WANT YOU.'], [650, 'STATE SCHOOL MATE
 const SUBTITLE = 'shoulda listened to your math teacher';
 // The power-ups, as the pickup card, the item tray and the quiz panel describe them.
 const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-const CALC_KEY = TOUCH ? 'B' : 'X';
 const ITEMS = {
-  calc: { name: 'TI-83!', what: `IN A QUIZ, PRESS ${CALC_KEY} AND TWO WRONG ANSWERS GET CROSSED OUT.`, bands: BANDS.green, color: '#80ff80', tray: 'TI-83', tag: `${CALC_KEY}: CUT 2` },
+  calc: { name: 'TI-83!', what: `IN A QUIZ, ${TOUCH ? 'TAP IT' : 'PRESS X'} AND TWO WRONG ANSWERS GET CROSSED OUT.`, bands: BANDS.green, color: '#80ff80', tray: 'TI-83', tag: TOUCH ? 'CUTS 2 ANSWERS' : 'X: CUT 2' },
   coffee: { name: 'COFFEE!', what: 'THE NEXT QUIZ CLOCK RUNS AT HALF SPEED.', bands: BANDS.gold, color: '#ffd040', tray: 'COFFEE', tag: 'SLOW CLOCK' },
   keeper: { name: 'TRAPPER KEEPER!', what: 'KEVLAR-LINED. STOPS THE NEXT BULLET.', bands: BANDS.blue, color: '#60e0ff', tray: 'KEEPER', tag: 'STOPS 1 BULLET' },
 };
@@ -119,13 +118,12 @@ const Game = {
 };
 
 // ---- Options: sound, Parent Mode, full screen and the controls, over whatever is on screen. Esc or
-// the pad's MENU button opens it anywhere; during a game it's the pause screen.
+// the gear opens it anywhere; during a game it's the pause screen.
 const Options = {
-  open: false, cur: 0, ROW: 40, STEP: 13,
+  open: false, cur: 0, ROW: 40, STEP: TOUCH ? 15 : 13,
   KEYS: [['← →', 'WALK'], ['Z', 'KICK'], ['A-D, 1-4', 'ANSWER'], ['X', 'CALCULATOR'], ['1, ENTER', 'START'], ['5', 'COIN'],
     ['R', 'READ IT AGAIN'], ['ESC', 'PAUSE, OPTIONS'], ['M', 'SOUND'], ['F', 'FULL SCREEN'], ['P', 'PARENT MODE']],
-  PAD: [['← →', 'WALK'], ['A', 'KICK'], ['TAP', 'ANSWER'], ['B', 'CALCULATOR'], ['A', 'ANSWER TOO'], ['READ', 'READ IT AGAIN'],
-    ['START', 'START'], ['MENU', 'PAUSE, OPTIONS'], ['COIN', 'COIN'], ['SOUND', 'SOUND']],
+  PAD: [['← →', 'WALK'], ['KICK', 'KICK CANS'], ['ANSWER', 'TAP IT'], ['TI-83', 'TAP TO USE IT'], ['QUESTION', 'TAP TO HEAR IT'], ['GEAR', 'THIS MENU']],
   // The gear in the top-right corner of every screen: click or tap it for this screen.
   GEAR: ['....###....', '.##.###.##.', '.#########.', '..##...##..', '###.....###', '###.....###', '###.....###', '..##...##..', '.#########.', '.##.###.##.', '....###....'],
   gearAt(x, y) { return Game.scene !== Boot && !this.open && x >= W - 26 && y < 16; },
@@ -145,6 +143,7 @@ const Options = {
     const r = [['back', this.playing() ? 'GO ON' : 'BACK'], ['sound', 'SOUND: ' + (Sound.muted ? 'OFF' : 'ON')]];
     // Parent Mode swaps the art, so it changes between games, not during one (or the demo).
     if (Game.scene !== Play) r.push(['parent', 'PARENT MODE: ' + (Game.parent ? 'ON (WATER GUNS)' : 'OFF')]);
+    if (this.playing()) r.push(['quit', 'QUIT THIS GAME']);
     if (document.fullscreenEnabled) r.push(['full', 'FULL SCREEN: ' + (document.fullscreenElement ? 'ON' : 'OFF')]);
     return r;
   },
@@ -152,6 +151,7 @@ const Options = {
   hide() { this.open = false; if (this.playing()) Play.pause(false); },
   choose(id) {
     if (id === 'back') return this.hide();
+    if (id === 'quit') { this.hide(); Sound.hush(); Sound.quiet(); return Game.go(Attract, 'title'); }
     if (id === 'sound') Sound.toggleMute();
     if (id === 'parent') { Game.setParent(!Game.parent); Sound.voice(Game.parent ? 'parent-on' : 'parent-off', { cut: true }); }
     if (id === 'full') Game.fullScreen();
@@ -299,12 +299,12 @@ const Attract = {
     panel(ctx, 20, 8, W - 40, 196);
     bigText(ctx, 'HOW TO PLAY', 2, BANDS.gold, W / 2, 16);
     const L = TOUCH
-      ? ['Pick your grade, kindergarten to SAT prep. Walk home:', '← → to walk, A to kick cans. When a car pulls up, answer.',
-        'Tap an answer (or ← → and A). Wrong answer: YOU LOSE.', 'Answer fast for a bonus. 3 right in a row: TEACHER\'S PET.']
+      ? ['Pick your grade, kindergarten to SAT prep. Walk home:', '← → to walk, KICK for the cans. When a car pulls up, answer.',
+        'Tap the right answer. Wrong answer: YOU LOSE.', 'Answer fast for a bonus. 3 right in a row: TEACHER\'S PET.']
       : ['Pick your grade, kindergarten to SAT prep. Walk home:', '← → to walk, Z to kick cans. When a car pulls up, answer.',
         'A B C D or 1-4 to answer. Wrong answer: YOU LOSE.', 'Answer fast for a bonus. 3 right in a row: TEACHER\'S PET.'];
     L.forEach((s, i) => Font.draw(ctx, s, 34, 44 + i * 12, '#e8ecff'));
-    const items = [['calc', `TI-83: press ${CALC_KEY} to cross out two wrong answers`], ['coffee', 'COFFEE: the next clock runs at half speed'],
+    const items = [['calc', `TI-83: ${TOUCH ? 'tap it' : 'press X'} to cross out two wrong answers`], ['coffee', 'COFFEE: the next clock runs at half speed'],
       ['keeper', 'KEVLAR TRAPPER KEEPER: stops one bullet'], ['cash', 'CASH: points']];
     items.forEach(([k, s], i) => {
       const y = 104 + i * 22, img = Sprites[k];
@@ -557,8 +557,9 @@ const Play = {
       if (E.t > .45 && !car.gun) { car.gun = 'sit'; car.gt = 0; }
       if (E.t > .8) { car.gun = 'aim'; car.gt = 0; Sound.play('cock'); h.state = 'hands'; this.goto('talk'); E.talkFor = this.vo('g-' + words(E.line), { wait: 2 }); }
     } else if (E.phase === 'talk') {
-      if (this.ctl.pressed('fire')) E.lastFire = Game.t;
-      if (E.t > Math.max(1.6, (E.talkFor || 0) + .2) || (E.t > .5 && this.ctl.pressed('fire'))) {
+      const skip = this.ctl.pressed('fire') || (!this.demo && Input.taps.length);
+      if (skip) E.lastFire = Game.t;
+      if (E.t > Math.max(1.6, (E.talkFor || 0) + .2) || (E.t > .5 && skip)) {
         this.goto('quiz');
         if (!this.demo) Sound.music('quiz');
         if (E.coffee) { Sound.play('power'); this.vo('use-coffee'); }
@@ -603,7 +604,8 @@ const Play = {
       if (!this.demo && READ_ALOUD.includes(this.grade) && L.boxes.length && t.y >= L.y && t.y < L.y + L.boxes[0].y) { Sound.read(speakable(E.q)); continue; }
       const k = Quiz.hit(L, L.y, t.x, t.y);
       if (k >= 0 && !E.elim.includes(k)) return this.answer(k);
-      if (t.x < 90 && t.y > 186) this.useCalc();
+      // The TI-83: its line at the foot of the panel, or the one on the tray.
+      if ((L.barY && t.y > L.y + L.barY - 3 && t.y < L.y + L.ph + 6) || (!TOUCH && t.x < 90 && t.y > 186)) this.useCalc();
     }
     if (c.pressed('calc')) this.useCalc();
   },
@@ -959,24 +961,26 @@ const Play = {
     const E = this.E, quiz = E && E.phase === 'quiz';
     // Coffee stays on the tray, lit, until the quiz it slows is answered.
     const coffee = this.inv.coffee || (E && E.coffee && E.pick == null);
+    // With touch buttons down there it sits under the score instead, and the quiz panel's own line stands in for it.
+    const lift = TOUCH ? 172 : 0, asked = E && ['quiz', 'reveal'].includes(E.phase);
     // A tall quiz panel reaches down over the tray; its own power-up line says the same thing.
-    const covered = E && ['quiz', 'reveal'].includes(E.phase) && E.L.y + E.L.ph > 198;
+    const covered = TOUCH ? asked || this.card : asked && E.L.y + E.L.ph > 198;
     const held = covered ? [] : [['calc', this.inv.calc], ['coffee', coffee ? 1 : 0], ['keeper', this.inv.keeper ? 1 : 0]].filter(([, n]) => n);
     let x = 4;
     for (const [k, n] of held) {
       const it = ITEMS[k], img = Sprites[k], name = it.tray + (n > 1 ? ' x' + n : '');
       const live = k === 'calc' ? quiz && !E.used : k === 'coffee' && !this.inv.coffee;
       const tag = k === 'coffee' && live ? 'ACTIVE' : it.tag;
-      ctx.drawImage(img, x, 221 - img.height);
+      ctx.drawImage(img, x, 221 - lift - img.height);
       x += img.width + 2;
-      Font.draw(ctx, name, x, 201, '#ffffff', o);
-      Font.draw(ctx, tag, x, 211, live && blink(3) ? '#ffffff' : it.color, o);
+      Font.draw(ctx, name, x, 201 - lift, '#ffffff', o);
+      Font.draw(ctx, tag, x, 211 - lift, live && blink(3) ? '#ffffff' : it.color, o);
       x += Math.max(Font.width(name, true), Font.width(tag, true)) + 8;
     }
     // The first stage teaches kicking: a prompt over the next can.
     if (this.loop === 1 && !this.kicked && this.phase === 'walk') {
       const can = this.cans.find(c => !c.down && c.x - this.hero.x > -10 && c.x - this.hero.x < 90);
-      if (can && blink(2)) Font.draw(ctx, TOUCH ? 'A: KICK!' : 'Z: KICK!', can.x - this.cam, World.PROP_BASE - 40, '#ffe040', { bold: true, align: 'center', outline: '#000' });
+      if (can && blink(2)) Font.draw(ctx, TOUCH ? 'KICK!' : 'Z: KICK!', can.x - this.cam, World.PROP_BASE - 40, '#ffe040', { bold: true, align: 'center', outline: '#000' });
     }
     if (this.idleT > 3 && this.phase === 'walk' && blink(2)) bigText(ctx, 'GO →', 2, BANDS.gold, W - 44, 92);
   },
@@ -1024,7 +1028,7 @@ const Play = {
   drawItemBar(ctx, y) {
     const E = this.E, L = E.L, parts = [];
     if (E.used) parts.push(['TI-83 USED', 'TI-83 USED', '#4a7a4a']);
-    else if (this.inv.calc) parts.push([`PRESS ${CALC_KEY}: TI-83 CROSSES OUT 2`, `${CALC_KEY}: TI-83`, blink(2) ? '#80ff80' : '#ffffff']);
+    else if (this.inv.calc) parts.push([TOUCH ? 'TAP HERE: TI-83 CROSSES OUT 2' : 'PRESS X: TI-83 CROSSES OUT 2', TOUCH ? 'TAP: TI-83' : 'X: TI-83', blink(2) ? '#80ff80' : '#ffffff']);
     if (E.coffee) parts.push(['COFFEE: CLOCK AT HALF SPEED', 'COFFEE: HALF-SPEED CLOCK', '#ffd040']);
     if (this.inv.keeper) parts.push(['TRAPPER KEEPER: STOPS 1 BULLET', 'KEEPER: 1 BULLET', '#60e0ff']);
     const room = L.pw - 20, gap = 14;
@@ -1061,7 +1065,7 @@ const Play = {
   },
   drawBoard(ctx, k) {
     const E = this.E;
-    if (E && E.q) Quiz.drawBoard(ctx, E.q, E.pick, E.L.figC, k, this.D.ready && (TOUCH ? 'TAP OR PRESS A' : 'PRESS A'));
+    if (E && E.q) Quiz.drawBoard(ctx, E.q, E.pick, E.L.figC, k, this.D.ready && (TOUCH ? 'TAP TO GO ON' : 'PRESS A'));
   },
   drawOver(ctx) {
     const O = this.O;
